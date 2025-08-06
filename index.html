@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Interativo: Desafios Sociais no Brasil</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Neutral -->
+    <!-- Application Structure Plan: A single-page dashboard structure was chosen over a linear report format to enhance user engagement and facilitate non-linear exploration. The design uses a sticky top navigation bar to allow users to jump directly to key thematic sections (Desigualdade, Pobreza, Violência, etc.). This approach allows users to either get a quick overview from the main KPI cards or dive deep into a specific topic of interest. Each section is a self-contained module combining concise textual summaries with interactive charts, making complex data more digestible. This structure is user-centric, prioritizing ease of navigation and comparative analysis, which is more effective for understanding the interconnectedness of social issues than a simple text document. -->
+    <!-- Visualization & Content Choices: Data from the report was mapped to specific visualization goals. Goal: Show Change -> Line chart for Gini Coefficient (Chart.js). Goal: Compare -> Grouped bar charts for Poverty (2022 vs 2023) and Illiteracy by race/age (Chart.js). Goal: Show Proportion -> Donut/Pie charts for income concentration and informality rate (Chart.js). Goal: Inform/Highlight -> Styled HTML/Tailwind "stat cards" for key numbers like unemployment and health waiting times. Interaction: Hover tooltips on all charts provide detailed data. Buttons are used to toggle data views, such as showing poverty rates with and without social programs, allowing users to directly see the impact of policies. This selection avoids static data presentation and encourages active exploration. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F7F4;
+            color: #333333;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 320px;
+            max-height: 320px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+                max-height: 400px;
+            }
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #2563EB;
+            border-bottom-color: #2563EB;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex-shrink-0">
+                    <h1 class="text-xl font-bold text-gray-800">Brasil em Dados</h1>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#visao-geral" class="nav-link px-3 py-2 text-sm font-medium text-gray-600 border-b-2 border-transparent">Visão Geral</a>
+                        <a href="#desigualdade" class="nav-link px-3 py-2 text-sm font-medium text-gray-600 border-b-2 border-transparent">Desigualdade</a>
+                        <a href="#pobreza" class="nav-link px-3 py-2 text-sm font-medium text-gray-600 border-b-2 border-transparent">Pobreza</a>
+                        <a href="#trabalho" class="nav-link px-3 py-2 text-sm font-medium text-gray-600 border-b-2 border-transparent">Trabalho</a>
+                        <a href="#educacao" class="nav-link px-3 py-2 text-sm font-medium text-gray-600 border-b-2 border-transparent">Educação</a>
+                        <a href="#saude" class="nav-link px-3 py-2 text-sm font-medium text-gray-600 border-b-2 border-transparent">Saúde</a>
+                        <a href="#violencia" class="nav-link px-3 py-2 text-sm font-medium text-gray-600 border-b-2 border-transparent">Violência</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+        
+        <section id="visao-geral" class="mb-16">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">Panorama dos Desafios Sociais no Brasil</h2>
+            <p class="text-lg text-gray-600 mb-8 max-w-4xl">
+                Esta plataforma interativa explora os principais problemas sociais do Brasil, traduzindo dados complexos em visualizações claras. O objetivo é fornecer uma compreensão aprofundada sobre as dinâmicas de desigualdade, pobreza, emprego, educação, saúde e violência que moldam a sociedade brasileira contemporânea.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500">
+                    <h3 class="text-sm font-medium text-gray-500">Percepção Geral (Fev. 2025)</h3>
+                    <p class="mt-2 text-3xl font-bold text-gray-900">66%</p>
+                    <p class="text-sm text-gray-600">acreditam que o país está no "rumo errado".</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-red-500">
+                    <h3 class="text-sm font-medium text-gray-500">Índice de Gini (2023)</h3>
+                    <p class="mt-2 text-3xl font-bold text-gray-900">0,518</p>
+                    <p class="text-sm text-gray-600">Menor patamar histórico, mas ainda o mais desigual da América Latina.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-amber-500">
+                    <h3 class="text-sm font-medium text-gray-500">População na Pobreza (2023)</h3>
+                    <p class="mt-2 text-3xl font-bold text-gray-900">27,4%</p>
+                    <p class="text-sm text-gray-600">Representando 59 milhões de pessoas.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500">
+                    <h3 class="text-sm font-medium text-gray-500">Desocupação (Anual 2024)</h3>
+                    <p class="mt-2 text-3xl font-bold text-gray-900">6,6%</p>
+                    <p class="text-sm text-gray-600">Menor taxa anual da série histórica.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="desigualdade" class="mb-16 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">A Profunda Raiz da Desigualdade</h2>
+            <p class="text-lg text-gray-600 mb-8 max-w-4xl">
+                A desigualdade é um traço estrutural do Brasil, com raízes históricas na colonização e na escravidão. Ela se manifesta na extrema concentração de renda e em disparidades raciais, de gênero e regionais que perpetuam um ciclo de exclusão para milhões de brasileiros.
+            </p>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold text-center mb-4">Evolução do Coeficiente de Gini (2012-2023)</h3>
+                    <div class="chart-container">
+                        <canvas id="giniChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold text-center mb-4">Concentração de Renda Nacional</h3>
+                    <div class="chart-container">
+                        <canvas id="incomeConcentrationChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section id="pobreza" class="mb-16 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">Pobreza: Redução Recente, Desafios Persistentes</h2>
+            <p class="text-lg text-gray-600 mb-8 max-w-4xl">
+                Apesar de uma queda recorde nos índices de pobreza e extrema pobreza em 2023, impulsionada por programas sociais, a vulnerabilidade persiste. A pobreza continua concentrada nas regiões Norte e Nordeste, evidenciando que a dependência de auxílios governamentais mascara desafios estruturais ainda não resolvidos.
+            </p>
+             <div class="bg-white p-6 rounded-lg shadow-md">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4">
+                    <h3 class="text-xl font-semibold text-center mb-2 sm:mb-0">Pobreza e Extrema Pobreza (2022 vs 2023)</h3>
+                    <div class="flex items-center space-x-4">
+                        <span class="text-sm font-medium text-gray-700">Impacto dos Programas Sociais:</span>
+                        <button id="togglePovertyData" class="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 transition-colors text-sm">Mostrar Sem Auxílio</button>
+                    </div>
+                </div>
+                <p id="povertyContext" class="text-sm text-gray-600 mb-4">Exibindo dados reais. Clique no botão para simular os índices sem o efeito dos programas sociais.</p>
+                <div class="chart-container">
+                    <canvas id="povertyChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="trabalho" class="mb-16 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">Mercado de Trabalho: Entre a Formalidade e a Precarização</h2>
+            <p class="text-lg text-gray-600 mb-8 max-w-4xl">
+                 A taxa de desemprego atingiu seu menor nível histórico, mas este avanço é acompanhado por uma alta taxa de informalidade. O cenário revela profundas desigualdades: mulheres, especialmente negras, enfrentam taxas de desocupação muito superiores, mostrando que a qualidade e a equidade do emprego são desafios centrais.
+            </p>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold text-center mb-4">Taxa de Desocupação por Gênero e Raça (Final de 2024)</h3>
+                    <div class="chart-container">
+                        <canvas id="unemploymentDisparityChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                     <h3 class="text-xl font-semibold text-center mb-4">Taxa de Informalidade no País (2024)</h3>
+                     <div class="chart-container">
+                        <canvas id="informalityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="educacao" class="mb-16 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">Educação: Barreiras ao Desenvolvimento</h2>
+            <p class="text-lg text-gray-600 mb-8 max-w-4xl">
+                O Brasil alcançou a menor taxa de analfabetismo da história, mas as disparidades raciais e regionais continuam alarmantes. O abandono escolar, motivado principalmente pela necessidade de trabalhar, e os desafios na qualidade do ensino, como os do "Novo Ensino Médio", mostram que o acesso à educação de qualidade ainda é um privilégio.
+            </p>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold text-center mb-4">Analfabetismo por Raça (Pessoas com 15+ anos, 2024)</h3>
+                    <div class="chart-container">
+                        <canvas id="literacyChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold mb-4">Principais Motivos para Abandono Escolar (Jovens 14-29 anos)</h3>
+                    <div class="space-y-4 pt-8">
+                        <div class="flex items-center">
+                            <span class="text-3xl mr-4">💼</span>
+                            <div>
+                                <p class="font-bold text-lg">42,0%</p>
+                                <p class="text-gray-600">Necessidade de trabalhar</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="text-3xl mr-4">🤷</span>
+                            <div>
+                                <p class="font-bold text-lg">25,1%</p>
+                                <p class="text-gray-600">Falta de interesse em estudar</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="text-3xl mr-4">🤰</span>
+                            <div>
+                                <p class="font-bold text-lg">23,4%</p>
+                                <p class="text-gray-600">Gravidez (entre as jovens)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="saude" class="mb-16 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">Saúde Pública: O Desafio do Acesso Universal</h2>
+             <p class="text-lg text-gray-600 mb-8 max-w-4xl">
+                O Sistema Único de Saúde (SUS) enfrenta um subfinanciamento crônico que se reflete em longas filas de espera e na má distribuição de profissionais. Embora iniciativas busquem reduzir os gargalos, o tempo médio para conseguir uma consulta ou cirurgia eletiva revela a dificuldade diária de milhões de brasileiros em acessar um direito fundamental.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                    <h3 class="text-xl font-semibold text-gray-800">Tempo Médio de Espera no SUS (2024)</h3>
+                    <div class="mt-6 flex flex-col md:flex-row justify-around items-center gap-6">
+                        <div class="text-center">
+                            <p class="text-6xl font-bold text-blue-600">57</p>
+                            <p class="text-lg font-medium text-gray-600">dias para consultas</p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-6xl font-bold text-red-600">52</p>
+                            <p class="text-lg font-medium text-gray-600">dias para cirurgias</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-6">Valores médios nacionais, com variações extremas dependendo da região e especialidade.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold text-center text-gray-800 mb-4">Distribuição Desigual de Médicos</h3>
+                    <div class="space-y-4 pt-4">
+                        <div class="flex items-center p-4 bg-gray-50 rounded-lg">
+                            <span class="text-3xl mr-4">🌍</span>
+                            <div>
+                                <p class="font-bold text-lg">1 médico para 470 hab.</p>
+                                <p class="text-gray-600 text-sm">Média Nacional</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center p-4 bg-red-50 rounded-lg">
+                             <span class="text-3xl mr-4">⚠️</span>
+                            <div>
+                                <p class="font-bold text-lg">1 médico para 953 hab.</p>
+                                <p class="text-gray-600 text-sm">Região Norte</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="violencia" class="scroll-mt-20">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">Violência: Um Problema Sistêmico</h2>
+            <p class="text-lg text-gray-600 mb-8 max-w-4xl">
+                A violência no Brasil é um fenômeno estrutural com raízes na exclusão social histórica. Os dados revelam um impacto desproporcional sobre a população jovem e negra. Um desafio adicional é a subnotificação, com um número crescente de "Mortes Violentas por Causa Indeterminada" que pode mascarar a real dimensão dos homicídios.
+            </p>
+            <div class="bg-white p-8 rounded-lg shadow-md">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                    <div>
+                        <p class="text-4xl font-bold text-red-700">54,1%</p>
+                        <p class="mt-2 text-gray-600">das vítimas de homicídio em 2015 eram jovens de 15 a 24 anos.</p>
+                    </div>
+                    <div>
+                        <p class="text-4xl font-bold text-red-700">+18,2%</p>
+                        <p class="mt-2 text-gray-600">Aumento na taxa de homicídios de pessoas negras (2005-2015).</p>
+                    </div>
+                     <div>
+                        <p class="text-4xl font-bold text-green-700">-12,2%</p>
+                        <p class="mt-2 text-gray-600">Redução na taxa de homicídios de não negros (2005-2015).</p>
+                    </div>
+                </div>
+                <div class="mt-8 pt-6 border-t border-gray-200">
+                    <h4 class="text-lg font-semibold text-center text-gray-800">O Desafio dos "Homicídios Ocultos"</h4>
+                    <p class="mt-2 text-center text-gray-600 max-w-2xl mx-auto">
+                        O aumento das "Mortes Violentas por Causa Indeterminada" (MVCI) desde 2018 compromete a análise da violência letal. Essa falha na classificação de dados sugere que a escala real da violência pode ser ainda maior do que as estatísticas oficiais indicam, dificultando a criação de políticas públicas eficazes.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center">
+            <p class="text-sm">Painel desenvolvido com base no relatório "Desafios Sociais no Brasil Contemporâneo".</p>
+            <p class="text-xs text-gray-400 mt-1">Todos os dados são provenientes de fontes citadas no relatório original, como IBGE, Ipea e Ministérios.</p>
+        </div>
+    </footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const chartColors = {
+        blue: 'rgba(59, 130, 246, 0.7)',
+        red: 'rgba(239, 68, 68, 0.7)',
+        amber: 'rgba(245, 158, 11, 0.7)',
+        green: 'rgba(34, 197, 94, 0.7)',
+        gray: 'rgba(107, 114, 128, 0.7)',
+        darkBlue: 'rgba(30, 64, 175, 0.8)',
+        lightBlue: 'rgba(147, 197, 253, 0.8)',
+        darkRed: 'rgba(185, 28, 28, 0.8)',
+        lightRed: 'rgba(252, 165, 165, 0.8)',
+    };
+
+    function createGiniChart() {
+        const ctx = document.getElementById('giniChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['2012', '2013', '2014', '2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023'],
+                datasets: [{
+                    label: 'Coeficiente de Gini',
+                    data: [0.540, 0.535, 0.528, 0.524, 0.537, 0.539, 0.545, 0.543, 0.543, 0.544, 0.518, 0.518],
+                    borderColor: chartColors.red,
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    fill: true,
+                    tension: 0.1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `Gini: ${context.raw}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        title: { display: true, text: 'Índice' }
+                    }
+                }
+            }
+        });
+    }
+
+    function createIncomeConcentrationChart() {
+        const ctx = document.getElementById('incomeConcentrationChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['10% mais ricos', '90% restantes'],
+                datasets: [{
+                    label: 'Concentração de Renda',
+                    data: [59, 41],
+                    backgroundColor: [chartColors.red, chartColors.gray],
+                    borderColor: '#F8F7F4',
+                    borderWidth: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.label}: ${context.raw}% da renda nacional`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    let povertyChart;
+    const povertyData = {
+        real: {
+            labels: ['Pobreza', 'Extrema Pobreza'],
+            datasets: [
+                { label: '2022', data: [31.6, 5.9], backgroundColor: chartColors.lightBlue },
+                { label: '2023', data: [27.4, 4.4], backgroundColor: chartColors.darkBlue }
+            ]
+        },
+        simulated: {
+            labels: ['Pobreza', 'Extrema Pobreza'],
+            datasets: [
+                { label: '2023 (Real)', data: [27.4, 4.4], backgroundColor: chartColors.darkBlue },
+                { label: '2023 (Simulado s/ auxílio)', data: [32.4, 11.2], backgroundColor: chartColors.darkRed }
+            ]
+        }
+    };
+
+    function createPovertyChart(data) {
+        const ctx = document.getElementById('povertyChart').getContext('2d');
+        povertyChart = new Chart(ctx, {
+            type: 'bar',
+            data: data,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top' },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.dataset.label}: ${context.raw}%`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'População (%)' }
+                    }
+                }
+            }
+        });
+    }
+
+    function createUnemploymentDisparityChart() {
+        const ctx = document.getElementById('unemploymentDisparityChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Média Nacional', 'Mulheres Negras', 'Homens Brancos'],
+                datasets: [{
+                    label: 'Taxa de Desocupação (%)',
+                    data: [6.6, 10.1, 5.05],
+                    backgroundColor: [chartColors.gray, chartColors.red, chartColors.blue],
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Taxa (%)' }
+                    }
+                }
+            }
+        });
+    }
+
+    function createInformalityChart() {
+        const ctx = document.getElementById('informalityChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: ['Trabalhadores Informais', 'Trabalhadores Formais'],
+                datasets: [{
+                    data: [39.0, 61.0],
+                    backgroundColor: [chartColors.amber, chartColors.gray],
+                    borderColor: '#F8F7F4',
+                    borderWidth: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.label}: ${context.raw}%`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function createLiteracyChart() {
+        const ctx = document.getElementById('literacyChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['População Branca', 'População Preta ou Parda'],
+                datasets: [
+                    { label: 'Analfabetismo (%)', data: [3.1, 6.9], backgroundColor: [chartColors.lightBlue, chartColors.darkBlue] }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Taxa de Analfabetismo (%)' }
+                    }
+                }
+            }
+        });
+    }
+    
+    createGiniChart();
+    createIncomeConcentrationChart();
+    createPovertyChart(povertyData.real);
+    createUnemploymentDisparityChart();
+    createInformalityChart();
+    createLiteracyChart();
+
+    const toggleBtn = document.getElementById('togglePovertyData');
+    const povertyContextEl = document.getElementById('povertyContext');
+    let isRealData = true;
+    toggleBtn.addEventListener('click', () => {
+        isRealData = !isRealData;
+        if (isRealData) {
+            povertyChart.data = povertyData.real;
+            toggleBtn.textContent = 'Mostrar Sem Auxílio';
+            povertyContextEl.textContent = 'Exibindo dados reais. Clique no botão para simular os índices sem o efeito dos programas sociais.';
+        } else {
+            povertyChart.data = povertyData.simulated;
+            toggleBtn.textContent = 'Mostrar Dados Reais';
+            povertyContextEl.textContent = 'Exibindo simulação. A linha vermelha mostra qual seria a taxa de pobreza em 2023 sem os programas sociais.';
+        }
+        povertyChart.update();
+    });
+
+    const sections = document.querySelectorAll('section');
+    const navLinks = document.querySelectorAll('.nav-link');
+
+    window.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(section => {
+            const sectionTop = section.offsetTop;
+            if (pageYOffset >= sectionTop - 80) {
+                current = section.getAttribute('id');
+            }
+        });
+
+        navLinks.forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('href').includes(current)) {
+                link.classList.add('active');
+            }
+        });
+    });
+});
+</script>
+
+</body>
+</html>
